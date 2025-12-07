@@ -128,6 +128,75 @@ internal class CropStateManager(
 
     fun flipVertically() = transformBitmap { matrix -> matrix.postScale(1f, -1f) }
 
+    /**
+     * Sets the crop rectangle to the specified rectangle.
+     * The rectangle will be validated and constrained to image bounds.
+     */
+    fun setCropRect(rect: Rect) {
+        val imageRect = state.value.imageRect
+        val aspectRatio = state.value.aspectRatio
+
+        // Constrain the rectangle to image bounds
+        var newRect = rect
+
+        // Ensure minimum size
+        if (newRect.width < MIN_CROP_SIZE || newRect.height < MIN_CROP_SIZE) {
+            val width = maxOf(newRect.width, MIN_CROP_SIZE)
+            val height = maxOf(newRect.height, MIN_CROP_SIZE)
+            newRect = Rect(
+                left = newRect.left,
+                top = newRect.top,
+                right = newRect.left + width,
+                bottom = newRect.top + height
+            )
+        }
+
+        // Adjust for aspect ratio if constrained
+        if (aspectRatio > 0f) {
+            val currentAspect = newRect.width / newRect.height
+            if (currentAspect != aspectRatio) {
+                // Prioritize width, adjust height
+                val newHeight = newRect.width / aspectRatio
+                newRect = Rect(
+                    left = newRect.left,
+                    top = newRect.top,
+                    right = newRect.right,
+                    bottom = newRect.top + newHeight
+                )
+            }
+        }
+
+        // Constrain to image bounds
+        val constrainedLeft = newRect.left.coerceIn(imageRect.left, imageRect.right - newRect.width)
+        val constrainedTop = newRect.top.coerceIn(imageRect.top, imageRect.bottom - newRect.height)
+
+        newRect = Rect(
+            left = constrainedLeft,
+            top = constrainedTop,
+            right = (constrainedLeft + newRect.width).coerceAtMost(imageRect.right),
+            bottom = (constrainedTop + newRect.height).coerceAtMost(imageRect.bottom)
+        )
+
+        _state.update {
+            it.copy(
+                cropRect = newRect,
+                handles = GestureUtils.getNewHandleMeasures(newRect, handleRadiusPx)
+            )
+        }
+    }
+
+    /**
+     * Resets the crop rectangle to its initial state based on the crop shape.
+     */
+    fun resetCropRect() {
+        coroutineScope.launch {
+            setState(
+                state.value.canvasSize,
+                state.value.bitmap
+            )
+        }
+    }
+
     private fun transformBitmap(transformation: (Matrix) -> Unit) {
         val bitmap = state.value.bitmap
         val matrix = Matrix().apply(transformation)
