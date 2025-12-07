@@ -12,6 +12,7 @@ CropKit is a powerful image cropping library for Jetpack Compose that provides b
   - [Custom Drawing](#custom-drawing)
   - [Programmatic Control](#programmatic-control)
 - [State Callbacks](#state-callbacks)
+- [Zoom and Pan](#zoom-and-pan)
 - [API Reference](#api-reference)
 
 ---
@@ -479,6 +480,87 @@ ObserveCropState(controller, callback)
 
 ---
 
+## Zoom and Pan
+
+CropKit provides utilities for implementing zoom and pan functionality in custom crop views.
+
+### Basic Zoom/Pan Setup
+
+```kotlin
+import com.tanishranjan.cropkit.CropZoomHandler.cropZoomPan
+
+@Composable
+fun ZoomableCropView(controller: CropController) {
+    var transformState by remember { mutableStateOf(CropTransformState.Default) }
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .cropTransformGestures(
+                state = transformState,
+                onStateChange = { transformState = it },
+                zoomEnabled = true,
+                panEnabled = true
+            )
+    ) {
+        // Apply transformations
+        withTransform({
+            scale(transformState.scale)
+            translate(transformState.offset.x, transformState.offset.y)
+        }) {
+            drawCropFrame(controller)
+        }
+    }
+}
+```
+
+### CropTransformState
+
+```kotlin
+data class CropTransformState(
+    val scale: Float = 1f,           // Current zoom level
+    val offset: Offset = Offset.Zero, // Pan offset
+    val rotation: Float = 0f,         // Rotation angle
+    val minScale: Float = 0.5f,       // Min zoom limit
+    val maxScale: Float = 4f          // Max zoom limit
+)
+
+// Convenience properties
+transformState.isZoomedIn          // scale > 1
+transformState.isZoomedOut         // scale < 1
+transformState.isAtOriginalScale   // scale == 1
+
+// Transformation methods
+val newState = transformState.zoom(1.5f)     // Apply zoom
+val newState = transformState.pan(offset)    // Apply pan
+val newState = transformState.rotate(45f)    // Apply rotation
+val newState = transformState.reset()        // Reset to defaults
+```
+
+### Individual Gesture Modifiers
+
+```kotlin
+// Zoom only
+Modifier.cropZoom(
+    onZoom = { zoomFactor -> /* Handle zoom */ }
+)
+
+// Pan only
+Modifier.cropPan(
+    onPan = { panOffset -> /* Handle pan */ }
+)
+
+// Combined with all options
+Modifier.cropZoomPan(
+    onZoom = { zoom -> },
+    onPan = { pan -> },
+    onRotate = { rotation -> },
+    enabled = true
+)
+```
+
+---
+
 ## API Reference
 
 ### Classes
@@ -492,6 +574,8 @@ ObserveCropState(controller, callback)
 | `CropDefaults` | Default factory functions |
 | `CropFrameDrawer` | Drawing utilities |
 | `CropGestureHandler` | Gesture handling utilities |
+| `CropZoomHandler` | Zoom and pan gesture utilities |
+| `CropTransformState` | State holder for zoom/pan transformations |
 | `HandlesRect` | Handle positions container |
 
 ### Enums

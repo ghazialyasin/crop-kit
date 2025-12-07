@@ -17,6 +17,7 @@ yet customizable crop composable to style embed it in your app seamlessly.
     - Gridlines can be set to be always visible, be visible on touch or never be visible.
     - Several types of gridlines are available such as crosshair, 3x3 grid, circle, 3x3 grid with
       circle.
+- **Custom View API**: Build your own crop UI with full control over state, gestures, and rendering.
 
 ## Preview
 
@@ -106,6 +107,91 @@ https://github.com/user-attachments/assets/df19cff9-95fe-415d-bf17-0a8bb4da7a32
     ```
 
 See [demo app](/app) for full implementation.
+
+## 🎨 Custom View API
+
+CropKit provides a comprehensive API for building custom crop views with full control over state, gestures, and rendering.
+
+### State Observation
+
+```kotlin
+@Composable
+fun CustomCropView(controller: CropController) {
+    // Reactive state observation
+    val state by controller.frameStateFlow.collectAsStateWithLifecycle()
+
+    // Access crop information
+    val cropRect = state.cropRect
+    val isDragging = state.isDragging
+    val handles = state.handles
+}
+```
+
+### Custom Drawing
+
+```kotlin
+import com.tanishranjan.cropkit.CropGestureHandler.cropInteraction
+
+@Composable
+fun CustomCropView(controller: CropController) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .cropInteraction(controller) // Handles gestures + size changes
+    ) {
+        // Draw using built-in utilities
+        drawCropFrame(controller)
+
+        // Or draw individual elements
+        CropFrameDrawer.drawImage(this, state)
+        CropFrameDrawer.drawOverlay(this, state, overlayColor, gridLinesType)
+        CropFrameDrawer.drawCropRectangle(this, state, borderColor)
+        CropFrameDrawer.drawCornerBrackets(this, state, Color.White)
+    }
+}
+```
+
+### Programmatic Control
+
+```kotlin
+// Move crop rectangle
+controller.moveCropTo(Offset(200f, 300f))
+controller.moveCropBy(Offset(50f, -30f))
+
+// Set crop rectangle
+controller.setCropRect(Rect(100f, 100f, 400f, 400f))
+
+// Reset to initial state
+controller.resetCrop()
+```
+
+### State Callbacks
+
+```kotlin
+@Composable
+fun CropScreenWithCallbacks(controller: CropController) {
+    ObserveCropState(controller, cropStateCallback(
+        onCropRectChanged = { rect -> /* Handle change */ },
+        onDragStarted = { /* Handle drag start */ },
+        onDragEnded = { /* Handle drag end */ }
+    ))
+
+    ImageCropper(cropController = controller)
+}
+```
+
+For complete API documentation, see [API.md](API.md).
+
+## 📖 API Reference
+
+| Class | Description |
+|-------|-------------|
+| `CropController` | Main controller for crop operations |
+| `CropFrameState` | Public state representation |
+| `CropFrameDrawer` | Drawing utilities for custom views |
+| `CropGestureHandler` | Gesture handling utilities |
+| `CropOptions` | Configuration options |
+| `CropColors` | Color customization |
 
 ## 🤝 Contributing
 
